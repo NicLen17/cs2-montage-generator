@@ -36,6 +36,8 @@ demucs = ["demucs>=4.1"]
 whisper = ["faster-whisper>=1.1"]
 # editor web local
 ui = ["fastapi>=0.115", "uvicorn>=0.32"]
+# auto-clipper de shorts (python -m clipper): guion con Claude, voz con edge-tts, APIs de stock y YouTube
+clipper = ["anthropic>=2.0", "edge-tts>=7.0", "requests>=2.31"]
 dev = ["pytest>=8.0"]
 
 [tool.setuptools]

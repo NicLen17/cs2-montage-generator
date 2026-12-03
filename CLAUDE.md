@@ -125,6 +125,14 @@ El edit en sí sigue el skill **del proyecto** `.claude/skills/cs2-edit/SKILL.md
   (imagen contra la referencia; `--device gpu` y `--cross` para CPU vs GPU). `python -m pytest --slow` suma el detector de
   kills (F1 contra el catálogo) y la regresión de imagen.
 
+## Auto-clipper (shorts semiautomáticos, 03/12/2026)
+- Módulo aparte `clipper/` (`python -m clipper ...`, ver `docs/clipper.md`): tema -> guion (Claude API, `claude-sonnet-5-5`, o
+  `--script guion.json`) -> voz (edge-tts; ElevenLabs preparado) -> visuales (clips propios, Pexels, imagen, placa) -> MP4
+  1080x1920 con subtítulos palabra por palabra y música generada con ducking -> cola de aprobación (`output/clipper/`,
+  SQLite) con panel en `/clipper.html` del editor web. Guarda tiempo y costo de cada clip (`python -m clipper stats`).
+- Nunca publica: la subida (YouTube, TikTok, Instagram) es la fase 2, solo diseño y stubs (`docs/clipper-publicacion.md`).
+- Claves solo en el entorno o en `.env` (plantilla `.env.example`; `.env` está en `.gitignore`).
+
 ## Reglas
 - Las preferencias del usuario están en el skill (reglas de corte, efectos, texto, audio). No las cambies sin que lo pida.
 - No poner letras de canciones en pantalla.

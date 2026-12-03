@@ -35,3 +35,8 @@ tests/ref/
 # Configuración y presets propios de cada canal (el repo trae solo presets/default.json y los de la comunidad)
 config.json
 presets/wako/
+
+# Claves y secretos (auto-clipper y demás): solo en .env, nunca en el repo. La plantilla es .env.example
+.env
+.env.*
+!.env.example
