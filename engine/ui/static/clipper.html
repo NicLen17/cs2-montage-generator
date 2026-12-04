@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorts · cola de aprobación</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/clipper.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Volver al editor de montajes"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="currentColor" stroke-width="2"/></svg><span>Montajes</span></a>
+  <nav id="crumbs" aria-label="Ubicación"><b>Shorts · cola de aprobación</b></nav>
+</header>
+<main id="app" tabindex="-1">
+  <section class="panel tight cl-new" aria-labelledby="new-h">
+    <h2 id="new-h">Nuevo clip</h2>
+    <form id="make" class="row">
+      <div class="field grow"><label for="topic">Tema</label><input id="topic" type="text" maxlength="200" placeholder="Ej.: por qué el AWP es tan fuerte en Inferno" required></div>
+      <div class="field"><label for="script">Guion (opcional, ruta a un .json)</label><input id="script" type="text" placeholder="clipper/examples/errores_duelos.json"></div>
+      <button class="primary" type="submit" id="make-btn">Generar</button>
+    </form>
+    <div id="job" class="cl-job" hidden></div>
+  </section>
+
+  <section aria-labelledby="stats-h" class="cl-stats-wrap">
+    <h2 id="stats-h" class="sr">Métricas</h2>
+    <div id="stats" class="cl-stats"></div>
+  </section>
+
+  <div class="row spread cl-bar">
+    <div class="cl-tabs" role="tablist" aria-label="Filtrar por estado">
+      <button role="tab" data-s="pendiente" aria-selected="true">Pendientes</button>
+      <button role="tab" data-s="aprobado">Aprobados</button>
+      <button role="tab" data-s="descartado">Descartados</button>
+      <button role="tab" data-s="">Todos</button>
+    </div>
+    <p class="muted small">Nada se publica sin aprobar. La subida a las plataformas es de la fase 2.</p>
+  </div>
+  <div id="list" class="cl-grid"></div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/clipper.js"></script>
+</body>
+</html>
