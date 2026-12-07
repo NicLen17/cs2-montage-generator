@@ -240,7 +240,8 @@ class Handler(BaseHTTPRequestHandler):
             if not f.startswith(STATIC) or not os.path.isfile(f): f = os.path.join(STATIC, 'index.html')
             return self.send_file(f)
         if parts[0] == 'media':                       # /media/<proyecto>/<archivo dentro del proyecto> | /media/_fonts/x | /media/_out/<proyecto>
-            if parts[1] == '_fonts': return self.send_file(os.path.join(ENGINE, 'assets', 'fonts', os.path.basename(parts[2])))
+            if parts[1] == '_clipper': return clipper_media(self, parts[2:])
+            if parts[1] == '_fonts':return self.send_file(os.path.join(ENGINE, 'assets', 'fonts', os.path.basename(parts[2])))
             if parts[1] == '_out': return self.send_file(paths.find_video(os.path.basename(pdir(parts[2]))))
             if parts[1] == '_dir':                      # /media/_dir/<proyecto>/<archivo dentro de output/<proyecto>/>
                 base = paths.project_dir(os.path.basename(pdir(parts[2]))); f = os.path.normpath(os.path.join(base, *parts[3:]))
@@ -250,6 +251,7 @@ class Handler(BaseHTTPRequestHandler):
             if not f.startswith(base + os.sep): raise ApiError('Ruta inválida.')
             return self.send_file(f)
         p = parts[1:]
+        if p and p[0] == 'clipper': return clipper_route(self, method, p[1:], q)
         if p == ['projects'] and method == 'GET': return self.send_json(list_projects())
         if p == ['projects'] and method == 'POST':
             name = self.body().get('name', ''); d = pdir(name)
@@ -319,6 +321,72 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self): self.handle_any('GET')
     def do_POST(self): self.handle_any('POST')
     def do_PUT(self): self.handle_any('PUT')
+
+
+# ------------------------------------------------------------------ auto-clipper (cola de aprobación de shorts)
+# Página: /clipper.html. Los clips viven en output/clipper/<id>/ y la cola en output/clipper/clipper.db (clipper/db.py).
+CLIP_ID = re.compile(r'^[0-9]{8}-[0-9]{6}-[a-z0-9-]{1,40}$')
+CLIPPER_JOB = {}
+
+
+def clipper_db():
+    if ROOT not in sys.path: sys.path.insert(0, ROOT)
+    from clipper import db as cdb
+    return cdb
+
+
+def clipper_job_state():
+    j = CLIPPER_JOB.get('job')
+    if not j: return None
+    rc = j['proc'].poll(); tail = ''
+    try:
+        with open(j['log'], encoding='utf-8', errors='replace') as fh: tail = fh.read()[-2000:]
+    except OSError: pass
+    return dict(task=j['task'], target=j['target'], running=rc is None, code=rc, elapsed=round((j.get('t1') or time.time()) - j['t0'], 1), log=tail)
+
+
+def clipper_start(task, args, target):
+    cur = CLIPPER_JOB.get('job')
+    if cur and cur['proc'].poll() is None: raise ApiError('Ya se está generando un clip: esperá a que termine.', 409)
+    cdb = clipper_db(); home = os.path.dirname(cdb.path())
+    log = os.path.join(home, 'panel_job.log'); fh = open(log, 'w', encoding='utf-8')
+    proc = subprocess.Popen([PY, '-m', 'clipper', task, *args], stdout=fh, stderr=subprocess.STDOUT, cwd=ROOT,
+                            env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
+    j = CLIPPER_JOB['job'] = dict(proc=proc, task=task, target=target, t0=time.time(), log=log)
+    threading.Thread(target=lambda: (proc.wait(), fh.close(), j.__setitem__('t1', time.time())), daemon=True).start()
+    return clipper_job_state()
+
+
+def clipper_route(self, method, p, q):
+    cdb = clipper_db()
+    if p == [] and method == 'GET':
+        clips = cdb.list_clips((q.get('status') or [None])[0])
+        return self.send_json(dict(clips=clips, stats=cdb.summary(), job=clipper_job_state()))
+    if p == ['make'] and method == 'POST':
+        b = self.body(); topic = str(b.get('topic') or '').strip()[:200]
+        if not topic: raise ApiError('Escribí un tema.')
+        args = [topic] + (['--llm', 'anthropic'] if not b.get('script') else ['--script', str(b['script'])])
+        return self.send_json(clipper_start('make', args, topic))
+    if p == ['job'] and method == 'GET': return self.send_json(dict(job=clipper_job_state()))
+    if len(p) == 2 and method == 'POST':
+        cid, action = p
+        if not CLIP_ID.match(cid) or not cdb.get(cid): raise ApiError('Ese clip no existe.', 404)
+        b = self.body()
+        if action == 'approve': cdb.set_status(cid, 'aprobado'); return self.send_json(dict(ok=True))
+        if action == 'discard': cdb.set_status(cid, 'descartado'); return self.send_json(dict(ok=True))
+        if action == 'regen':
+            fb = str(b.get('feedback') or '').strip()[:500]
+            return self.send_json(clipper_start('regen', [cid] + (['--feedback', fb] if fb else []), cid))
+    raise ApiError('No existe.', 404)
+
+
+def clipper_media(self, parts):
+    cid = parts[0] if parts else ''
+    if not CLIP_ID.match(cid): raise ApiError('Ruta inválida.')
+    base = os.path.join(os.path.dirname(clipper_db().path()), cid)
+    f = os.path.normpath(os.path.join(base, *parts[1:]))
+    if not f.startswith(base + os.sep): raise ApiError('Ruta inválida.')
+    return self.send_file(f)
 
 
 def read_json_text(s):

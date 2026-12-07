@@ -87,6 +87,10 @@ Claude solo te pregunta lo que no puede detectar (un arma dudosa, algún golpe d
 | 🖼️ **Miniatura** | en los tres estilos |
 | 📝 **Textos** | título, descripción con capítulos, tags y textos de cada red |
 
+**Shorts semiautomáticos (auto-clipper).** Aparte de los montajes, `python -m clipper make "tema"` arma un short
+vertical con guion, voz, subtítulos palabra por palabra y música, y lo deja en una cola de aprobación
+(`python -m clipper panel`). Guarda el tiempo y el costo de cada clip. Ver [docs/clipper.md](docs/clipper.md).
+
 **Para corregir**, decile los minutos como a un editor: *"en el 1:23 no se ve la tercera kill"*. Solo se vuelve a renderizar lo que cambió.
 
 <details>
